@@ -1,0 +1,16 @@
+############################
+# Virtual environments
+############################
+venv/
+.venv/
+env/
+.env*/
+table_extractor_env/
+
+############################
+# Logs & temp
+############################
+*.log
+logs/
+tmp/
+temp/

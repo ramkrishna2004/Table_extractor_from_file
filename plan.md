@@ -159,3 +159,61 @@
 
 #### Summary
 This enhanced plan leverages both traditional parsers (pdfplumber, Camelot, img2table) and local LLM (Ollama) for hybrid table extraction achieving >99% accuracy. The system maintains non-LLM fallback for reliability while using LLM enhancement for maximum accuracy. It's optimized for production deployment with smart routing, monitoring, and continuous improvement capabilities. The hybrid approach ensures both speed (15-40 seconds) and accuracy (>99%) across diverse document types.
+
+##### Phase 13: TrOCR Selective OCR Add-on (Performance-Aware)
+- **Reason**: Improve text accuracy in hard/borderless tables and low-quality scans without a large latency penalty by using TrOCR selectively where Tesseract is weak.
+- **Chain of Thought**: Preserve existing structure detection (pdfplumber/Camelot/img2table). Apply TrOCR only to cell crops that are empty/low-confidence after the fast pass, or when routing flags a page as borderless/low SNR.
+- **ReAct**: *Reason*: TrOCR is slower but more robust than Tesseract. *Act*: Batch crops, cache results, cap per-page cells, enable via routing. *Observe*: Track improved fill-rate and bounded time.
+- **Steps**:
+  1. Create `ocr_trocr.py` with a singleton loader for `TrOCRProcessor` + `VisionEncoderDecoderModel` and `ocr_batch(pil_images, batch_size)` under `torch.inference_mode()`.
+  2. Extend `config.py` with toggles: `TROCR_ENABLED`, `TROCR_MODEL`, `TROCR_DEVICE`, `TROCR_BATCH_SIZE`, `TROCR_MAX_CELLS_PER_PAGE`.
+  3. Add routing signal in `routing.py` (`use_trocr`) based on: Camelot `stream` (borderless), img2table low confidence/high empty-cell ratio, low SNR/scan quality.
+  4. In `extraction.py`, after table structure detection:
+     - Crop cells to PIL images.
+     - First pass: Tesseract batch OCR.
+     - Second pass (conditional): TrOCR for empty/low-confidence cells, batched and capped by `TROCR_MAX_CELLS_PER_PAGE`.
+     - Write text back to cells.
+  5. Add OCR result caching (keyed by `model,device,image_hash,bbox,PREPROCESS_VERSION`) to avoid duplicate work.
+- **Expected Outcome**: +5–15% text accuracy improvement on difficult tables, with selective usage keeping end-to-end latency within targets.
+- **Complications**: Model download size; GPU optional. Implement graceful CPU fallback and warmup.
+
+##### Phase 14: Performance & Observability Enhancements
+- **Reason**: Current end-to-end times are high. Precise timing, early-exit, and resource guards are needed to hit latency targets.
+- **Chain of Thought**: Identify hotspots (PDF→image, Camelot lattice, OCR, LLM). Reduce work (early-exit), parallelize safely, cache aggressively, and tune DPI/thresholds.
+- **ReAct**: *Reason*: Without measurement we guess. *Act*: Add timers and structured logs per layer; implement early-exit and bounded parallelism; tune routing thresholds. *Observe*: Monitor p50/p95 per layer and overall.
+- **Steps**:
+  1. Add lightweight timing decorators and structured logs for: PDF render (per page), preprocessing, each extractor (pdfplumber, Camelot stream/lattice), OCR (Tesseract/TrOCR), merging, validation, and LLM (if enabled).
+  2. Early-exit orchestration: Try `pdfplumber` → `Camelot stream` and stop when score exceeds threshold; use `lattice`/`img2table` only if needed.
+  3. Parallelism: Process pages with a bounded process pool (`MAX_WORKERS = cores-1`), chunk large docs; avoid oversubscription.
+  4. DPI/routing tuning: Default `PDF_RENDER_DPI=200`; escalate only for low-res scans. Skip PDF→image for text-layer PDFs handled by `pdfplumber`.
+  5. Caching: Ensure page image cache keyed by `(file_hash,page,PREPROCESS_VERSION)`; add OCR cache as in Phase 13.
+  6. Controls: Cap TrOCR cells per page; set Tesseract `--oem/--psm` appropriately; prefer digits/alnum modes when applicable.
+- **Expected Outcome**: Simple documents finish in 8–12s (10 pages), medium 12–20s, complex 15–25s on CPU; faster with GPU for TrOCR.
+- **Complications**: Memory pressure from parallelism; mitigate via chunking and worker caps.
+
+##### Configuration Additions (to `config.py`)
+```
+# Performance
+PDF_RENDER_DPI = 200
+PREPROCESS_VERSION = "v2"
+MAX_WORKERS = None  # auto: max(1, os.cpu_count()-1)
+
+# Routing thresholds
+SIMPLE_THRESHOLD = 0.3
+COMPLEX_THRESHOLD = 0.7
+
+# TrOCR
+TROCR_ENABLED = False
+TROCR_MODEL = "microsoft/trocr-small-printed"
+TROCR_DEVICE = "cuda"  # or auto-detect at runtime
+TROCR_BATCH_SIZE = 32
+TROCR_MAX_CELLS_PER_PAGE = 300
+```
+
+##### Milestones (incremental delivery)
+1. Baseline endpoint + config (Phases 1–2).
+2. Preprocessing + traditional extraction with early-exit (Phases 3–4).
+3. Add timing/metrics to identify bottlenecks (Phase 14 steps 1–2).
+4. Integrate TrOCR selectively with caching (Phase 13 full).
+5. Merge/validate/output polish (Phase 5) and routing optimization (Phase 11 tune thresholds).
+6. Keep LLM foundation present but disabled by default (Phases 8–10 off by default).

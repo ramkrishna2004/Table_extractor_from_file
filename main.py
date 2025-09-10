@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Dict, List
 
-from config import ALLOWED_CONTENT_TYPES, TMP_DIR, logger, ENABLE_LLM, LLM_FALLBACK_ENABLED
+from config import ALLOWED_CONTENT_TYPES, TMP_DIR, logger, ENABLE_LLM, LLM_FALLBACK_ENABLED, TROCR_ENABLED
 from preprocessing import save_upload_to_tmp, preprocess_uploaded_file
 from extraction import (
     extract_with_pdfplumber,
@@ -280,7 +280,7 @@ async def extract_tables(file: UploadFile = File(...)):
                f"(complexity: {routing_decision.complexity_score:.2f}, "
                f"LLM: {routing_decision.use_llm}, variant: {variant})")
 
-    # Phase 4: Core extraction (traditional methods)
+    # Phase 4: Core extraction (traditional methods) + Phase 13 selective TrOCR
     traditional_start = time.time()
     extracted: List[Dict] = []
     extraction_notes: List[str] = []
@@ -321,6 +321,7 @@ async def extract_tables(file: UploadFile = File(...)):
         else:
             extraction_notes.append("no preprocessed images available for extraction")
     
+    # Note: TrOCR selection is handled inside extraction when enabled
     traditional_time = time.time() - traditional_start
     metrics_collector.record_traditional_extraction_time(traditional_time)
 

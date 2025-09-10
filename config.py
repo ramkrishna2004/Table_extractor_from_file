@@ -8,6 +8,13 @@ ALLOWED_CONTENT_TYPES = {"application/pdf", "image/png", "image/jpeg"}
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50MB
 TMP_DIR = Path("/home/mnrkc/Table_extraction_2/tmp")
 PREPROCESS_VERSION = "v2"  # bump to invalidate cached processed images when algorithm changes
+PDF_RENDER_DPI = 200
+MAX_WORKERS = None  # auto: max(1, os.cpu_count()-1)
+
+# Routing thresholds
+SIMPLE_THRESHOLD = 0.3
+COMPLEX_THRESHOLD = 0.7
+GOOD_ENOUGH_SCORE = 0.8  # early-exit threshold for extraction quality
 
 # LLM Configuration
 LLM_ENDPOINT = "http://192.168.0.181:1234"
@@ -31,4 +38,11 @@ def sha256_file(path: Path) -> str:
             h.update(chunk)
     return h.hexdigest()
 
+
+# TrOCR Configuration (Phase 13)
+TROCR_ENABLED = False
+TROCR_MODEL = "microsoft/trocr-small-printed"
+TROCR_DEVICE = "cuda"  # or "cpu"; runtime can auto-detect
+TROCR_BATCH_SIZE = 32
+TROCR_MAX_CELLS_PER_PAGE = 300
 

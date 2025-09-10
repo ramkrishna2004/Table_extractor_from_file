@@ -33,6 +33,7 @@ class RoutingDecision:
     """Represents a routing decision for document processing."""
     use_llm: bool
     use_traditional: bool
+    use_trocr: bool
     routing_strategy: str  # 'traditional_only', 'llm_only', 'hybrid', 'fallback'
     complexity_score: float
     reasoning: List[str]
@@ -362,6 +363,7 @@ class SmartRouter:
         reasoning = []
         use_llm = False
         use_traditional = True
+        use_trocr = False
         strategy = 'traditional_only'
         estimated_time = 15.0
         
@@ -395,6 +397,11 @@ class SmartRouter:
                 strategy = 'hybrid'
                 estimated_time = 30.0
         
+        # Decide TrOCR usage based on complexity/image quality
+        # Enable TrOCR on hybrid/complex or low image quality (more robust OCR needed)
+        if complexity.routing_recommendation in ('hybrid', 'complex') or complexity.image_quality_score < 0.4:
+            use_trocr = True
+
         # Adjust for system load
         if system_load > 0.8:
             reasoning.append(f"High system load ({system_load:.2f}), reducing LLM usage")
@@ -416,6 +423,7 @@ class SmartRouter:
         return RoutingDecision(
             use_llm=use_llm,
             use_traditional=use_traditional,
+            use_trocr=use_trocr,
             routing_strategy=strategy,
             complexity_score=complexity.complexity_score,
             reasoning=reasoning,

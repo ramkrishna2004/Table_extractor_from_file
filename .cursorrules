@@ -1,0 +1,62 @@
+Cursor Rules for This Project
+
+Project intent
+- Build a minimal, non-LLM table extraction service using LlamaIndex with classic parsers (pdfplumber, Camelot, img2table, UnstructuredIO) and a small FastAPI interface.
+- Start minimal; evolve incrementally per phases in plan.md.
+
+Mandatory context (read every turn before proposing or making changes)
+- Must read and consider: architecture.md, plan.md
+- Treat these files as source of truth for scope, priorities, and constraints.
+
+Scope and priorities (first milestones)
+- Phase 1: Environment setup, minimal FastAPI scaffolding (single file `main.py`).
+- Phase 2: Input ingestion endpoint: POST /extract-tables accepting PDF/PNG/JPEG, basic validation, save to /tmp.
+- Defer complex preprocessing/extraction (Phases 3–6) until the minimal app works.
+
+Folder/file structure policy (minimalistic)
+- Keep structure flat at start:
+  - main.py
+  - requirements.txt
+  - .env (can be empty)
+  - README.md (brief run instructions)
+  - plan.md, architecture.md (planning docs)
+- Avoid creating packages/modules or nested folders until clearly required by completed phases.
+
+Implementation guidelines
+- Non-LLM only. Use LlamaIndex `SimpleDirectoryReader` and classic parsers as per plan.
+- Add features strictly in phase order. Don’t over-engineer or anticipate future phases.
+- Prefer small, composable functions over classes unless needed.
+- Add fallback logic later (Phase 4+), not in the first minimal version.
+
+API design (initial)
+- POST /extract-tables
+  - Accept single file via multipart form (PDF/PNG/JPEG)
+  - Enforce size limit (<= 50MB)
+  - Sanitize filename; save to /tmp
+  - For the minimal app: return a stub JSON acknowledging receipt and basic metadata, or an empty extraction result if trivial to implement.
+
+Dependency policy
+- Python deps: fastapi, uvicorn, llama-index, pdfplumber, camelot-py, img2table, unstructured[all-docs], pillow, opencv-python, python-dotenv.
+- System deps (to document only in Phase 1): ghostscript, tesseract-ocr, poppler-utils. Do not hard-depend in code.
+
+Quality and style
+- Write clear, readable Python with explicit names, early returns, and basic error handling.
+- Follow Pydantic models later (Phase 5). For minimal version, keep responses simple and valid JSON.
+- No deep nesting; avoid premature abstractions.
+
+Operational rules
+- On each change: verify no linter/type errors in edited files.
+- Provide concise status updates and summaries in chats.
+- Default to local execution; no external APIs or keys.
+
+Security & performance (minimal)
+- Basic filename sanitization and size limit only for the minimal app.
+- Async/performance tuning, caching, and detailed error logging come in later phases.
+
+Testing & docs (minimal)
+- Add quick run instructions to README.md (venv, install, run uvicorn).
+- Postpone formal tests until core endpoint works.
+
+Decision policy
+- If a conflict arises, architecture.md and plan.md win over any new idea.
+- If unsure, choose the simplest option that keeps us aligned with the current phase.

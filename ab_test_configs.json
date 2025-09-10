@@ -1,0 +1,15 @@
+{
+  "table_extraction_performance": {
+    "test_name": "table_extraction_performance",
+    "enabled": true,
+    "traffic_split": 0.5,
+    "min_sample_size": 50,
+    "max_duration_days": 7,
+    "success_metrics": [
+      "accuracy_score",
+      "processing_time",
+      "quality_metrics"
+    ],
+    "confidence_threshold": 0.95
+  }
+}

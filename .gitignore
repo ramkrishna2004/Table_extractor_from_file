@@ -1,0 +1,69 @@
+############################
+# Python bytecode/cache
+############################
+__pycache__/
+*.py[cod]
+*$py.class
+
+############################
+# Virtual environments
+############################
+venv/
+.venv/
+env/
+.env*/
+table_extractor_env/
+
+############################
+# Environment & secrets
+############################
+.env
+.env.local
+.env.*.local
+
+############################
+# Tooling caches
+############################
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.cache/
+pip-wheel-metadata/
+
+############################
+# Build / distribution
+############################
+build/
+dist/
+sdist/
+eggs/
+*.egg-info/
+*.egg
+
+############################
+# Editors / IDE
+############################
+.vscode/
+.idea/
+*.code-workspace
+
+############################
+# OS files
+############################
+.DS_Store
+Thumbs.db
+
+############################
+# Logs & temp
+############################
+*.log
+logs/
+tmp/
+temp/
+
+############################
+# Jupyter
+############################
+.ipynb_checkpoints/
+
+
